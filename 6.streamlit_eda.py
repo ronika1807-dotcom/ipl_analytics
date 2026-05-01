@@ -16,11 +16,11 @@ try:
     import mysql.connector
     from mysql.connector import Error
 
-    HOST = "localhost"
-    PORT = 3306
-    USER = "root"
-    PASSWORD = "Ronika@123"
-    DATABASE = "ipl_analytics"
+    HOST = os.getenv("DB_HOST", "localhost")
+    PORT = int(os.getenv("DB_PORT", "3306"))
+    USER = os.getenv("DB_USER", "root")
+    PASSWORD = os.getenv("DB_PASSWORD", "Ronika@123")
+    DATABASE = os.getenv("DB_NAME", "ipl_analytics")
 
     def get_connection(use_db=True):
         try:
@@ -45,7 +45,8 @@ def load_data():
     try:
         conn = get_connection()
         if conn is None:
-            return pd.DataFrame(), pd.DataFrame()
+            st.warning("Database not available. Using sample data.")
+            return get_sample_data()
 
         cursor = conn.cursor()
 
@@ -60,8 +61,39 @@ def load_data():
         conn.close()
         return teams, players
     except Exception as e:
-        st.error(f"Error loading data: {e}")
-        return pd.DataFrame(), pd.DataFrame()
+        st.warning(f"Error loading data: {e}. Using sample data.")
+        return get_sample_data()
+
+def get_sample_data():
+    teams = pd.DataFrame({
+        'pos': [1,2,3,4,5,6,7,8,9,10],
+        'team': ['Punjab Kings', 'Royal Challengers Bengaluru', 'Sunrisers Hyderabad',
+                'Rajasthan Royals', 'Gujarat Titans', 'Chennai Super Kings',
+                'Delhi Capitals', 'Kolkata Knight Riders', 'Mumbai Indians', 'Lucknow Super Giants'],
+        'grp': ['A','A','B','A','B','A','B','A','B','B'],
+        'pld': [8,9,9,9,9,8,8,8,8,8],
+        'w': [6,6,6,6,5,3,3,2,2,2],
+        'l': [1,3,3,3,4,5,5,5,6,6],
+        'pts': [13,12,12,12,10,6,6,5,4,4],
+        'nrr': [1.043, 1.42, 0.832, 0.617, -0.192, -0.121, -1.06, -0.751, -0.784, -1.106],
+        'win_pct': [75.0, 66.67, 66.67, 66.67, 55.56, 37.5, 37.5, 25.0, 25.0, 25.0],
+        'nrr_tier': ['Strong','Strong','Strong','Strong','Weak','Weak','Poor','Poor','Poor','Poor'],
+        'form_label': ['In Form','Average','Average','Average','Average','Struggling','Struggling','Struggling','Struggling','Struggling'],
+        'qualification': ['Qualifier 1','Eliminated','Eliminator','Eliminated','Eliminated','Eliminated','Eliminated','Eliminated','Eliminated','Eliminated']
+    })
+
+    players = pd.DataFrame({
+        'player': ['Abhishek Sharma', 'Heinrich Klaasen', 'Vaibhav Sooryavanshi', 'Virat Kohli', 'Shubman Gill',
+                   'Bhuvneshwar Kumar', 'Eshan Malinga', 'Jofra Archer'],
+        'team': ['Sunrisers Hyderabad', 'Sunrisers Hyderabad', 'Rajasthan Royals', 'Royal Challengers Bengaluru', 'Gujarat Titans',
+                 'Royal Challengers Bengaluru', 'Sunrisers Hyderabad', 'Rajasthan Royals'],
+        'stat_type': ['Batting','Batting','Batting','Batting','Batting','Bowling','Bowling','Bowling'],
+        'stat_value': [425, 414, 400, 379, 373, 17, 15, 14],
+        'rank_pos': [1,2,3,4,5,1,2,3],
+        'performance_label': ['Elite','Elite','Elite','Elite','Elite','Elite','Elite','Elite']
+    })
+
+    return teams, players
 
 teams, players = load_data()
 
@@ -72,7 +104,7 @@ if teams.empty:
 batters = players[players['stat_type'] == 'Batting'].reset_index(drop=True)
 bowlers = players[players['stat_type'] == 'Bowling'].reset_index(drop=True)
 
-# ── SECTION 1: TABLES
+# ── SECTION 1: TABLES ────────────────────────────────────────────────────────
 st.header("1. Data Tables")
 c1, c2 = st.columns(2)
 
@@ -90,7 +122,7 @@ with c2:
                                   'stat_value':'Value','performance_label':'Label'}),
                  width='stretch', hide_index=True)
 
-# ── SECTION 2: CHARTS
+# ── SECTION 2: CHARTS ────────────────────────────────────────────────────────
 st.header("2. Visualisations")
 c3, c4, c5 = st.columns(3)
 
@@ -133,7 +165,7 @@ with c5:
     st.pyplot(fig)
     plt.close()
 
-# ── SECTION 3: PREDICTIONS
+# ── SECTION 3: PREDICTIONS ───────────────────────────────────────────────────
 st.header("3. Predictions & Insights")
 p1, p2, p3 = st.columns(3)
 
